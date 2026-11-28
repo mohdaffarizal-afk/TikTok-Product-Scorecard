@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b32"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Product Scorecard">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Product Scorecard</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18231f;background:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));max-width:760px;margin-inline:auto}
+header{background:#173b32;color:white;padding:22px 18px;border-radius:0 0 18px 18px;margin:0 -14px 18px}
+h1{font-size:23px;margin:0 0 5px}.sub{opacity:.85;font-size:13px}
+.card{background:white;border:1px solid #e1e9e4;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #173b320a}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #cbd8d0;border-radius:10px;background:#fff;color:#18231f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.criterion{padding:10px;background:#f6f9f7;border-radius:12px;margin:9px 0}
+.crithead{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:650}.weight{color:#60766b;font-weight:500}
+.criterion select{margin-top:8px}
+button{border:0;border-radius:11px;padding:13px 15px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:#173b32;color:white;width:100%;margin-top:14px}.secondary{background:#e8f0eb;color:#173b32}.danger{background:#fff0ed;color:#9b3424}
+.score{font-size:38px;font-weight:800;color:#173b32}.result{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.small{font-size:12px;color:#64756c}.item{border-top:1px solid #e8eee9;padding:12px 0}.item:first-child{border-top:0}
+.pill{font-size:12px;padding:5px 9px;border-radius:20px;background:#e8f2eb;color:#1c6544;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+h2{font-size:17px;margin:0 0 8px}.muted{color:#66766d;font-size:13px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header><h1>Product Winner Scorecard</h1><div class="sub">Nilai produk TikTok Shop Affiliate sebelum pilih untuk review</div></header>
+<section class="card">
+<h2>Maklumat produk</h2>
+<label>Nama produk *</label><input id="name" placeholder="Contoh: Car phone holder">
+<div class="grid">
+<div><label>Harga (RM)</label><input id="price" type="number" min="0" step=".01" placeholder="29.90"></div>
+<div><label>Komisen (%)</label><input id="commission" type="number" min="0" max="100" step=".1" placeholder="10"></div>
+</div>
+<label>Link produk / nota (pilihan)</label><textarea id="notes" rows="2" placeholder="Paste link atau catatan ringkas"></textarea>
+</section>
+<section class="card">
+<h2>Skor kriteria</h2><p class="muted">Beri markah 1–5 bagi setiap kriteria. 1 = sangat lemah, 5 = sangat baik.</p>
+<div id="criteria"></div>
+<div class="result"><div><div class="small">Jumlah skor</div><div class="score" id="score">0/100</div></div><div id="verdict" class="pill">Belum dinilai</div></div>
+<p class="small">80–100: uji dahulu · 65–79: pilihan kedua · Bawah 65: tangguh</p>
+<button class="primary" id="save">Simpan produk</button>
+</section>
+<section class="card">
+<div class="result"><h2>Senarai produk disimpan</h2><span class="small" id="count">0 produk</span></div>
+<div id="saved"><p class="muted">Belum ada produk disimpan.</p></div>
+<div class="actions"><button class="secondary" id="csv">Export CSV</button><button class="secondary" id="clear">Padam semua</button></div>
+</section>
+<p class="small" style="text-align:center">Data disimpan dalam iPhone ini sahaja (local storage). Export CSV untuk backup.</p>
+<script>
+const defs=[
+["Demand / sales",20],["Rating & jumlah review",20],["Reputasi seller",15],
+["Kadar komisen",15],["Potensi demo dalam video",15],["Harga & tawaran",10],["Stok & penghantaran",5]
+];
+const el=id=>document.getElementById(id);
+const criteria=el("criteria");
+defs.forEach(([name,w],i)=>{let d=document.createElement("div");d.className="criterion";d.innerHTML=`<div class="crithead"><span>${name}</span><span class="weight">${w}%</span></div><select id="c${i}" aria-label="${name}"><option value="0">Pilih skor</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n} — ${["","Sangat lemah","Lemah","Sederhana","Baik","Sangat baik"][n]}</option>`).join("")}</select>`;criteria.appendChild(d)});
+let records=JSON.parse(localStorage.getItem("psc_records")||"[]");
+function calc(){let s=defs.reduce((a,[,w],i)=>a+(Number(el("c"+i).value)/5*w),0);let n=Math.round(s);el("score").textContent=n+"/100";el("verdict").textContent=n>=80?"Uji dahulu":n>=65?"Pilihan kedua":n>0?"Tangguh":"Belum dinilai";return n}
+defs.forEach((_,i)=>el("c"+i).addEventListener("change",calc));
+function render(){el("count").textContent=records.length+" produk";el("saved").innerHTML=records.length?"":"<p class='muted'>Belum ada produk disimpan.</p>";records.forEach((r,i)=>{let d=document.createElement("div");d.className="item";d.innerHTML=`<div class="result"><strong>${escapeHtml(r.name)}</strong><span class="pill">${r.score}/100</span></div><div class="muted">RM ${r.price||"—"} · Komisen ${r.commission||"—"}% · ${r.verdict}</div><div class="muted">${escapeHtml(r.notes||"")}</div><div class="actions"><button class="secondary" data-del="${i}">Padam</button></div>`;el("saved").appendChild(d)});el("saved").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{records.splice(+b.dataset.del,1);persist()})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function persist(){localStorage.setItem("psc_records",JSON.stringify(records));render()}
+el("save").onclick=()=>{let name=el("name").value.trim();if(!name){alert("Sila masukkan nama produk.");el("name").focus();return}let score=calc();if(!score){alert("Sila beri skor untuk semua kriteria.");return}records.unshift({name,price:el("price").value,commission:el("commission").value,notes:el("notes").value,score,verdict:score>=80?"Uji dahulu":score>=65?"Pilihan kedua":"Tangguh",ratings:defs.map((_,i)=>el("c"+i).value),date:new Date().toISOString()});persist();el("name").value="";el("price").value="";el("commission").value="";el("notes").value="";defs.forEach((_,i)=>el("c"+i).value="0");calc()};
+el("clear").onclick=()=>{if(confirm("Padam semua produk yang disimpan?")){records=[];persist()}};
+el("csv").onclick=()=>{if(!records.length){alert("Tiada data untuk diexport.");return}let rows=[["Nama","Harga RM","Komisen %","Skor","Keputusan","Nota",...defs.map(x=>x[0])],...records.map(r=>[r.name,r.price,r.commission,r.score,r.verdict,r.notes,...r.ratings])];let csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="product-scorecard.csv";a.click();URL.revokeObjectURL(a.href)};
+render();calc();if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script></body></html>
